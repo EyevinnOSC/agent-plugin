@@ -1,7 +1,7 @@
 # OSC Plugin for Claude Code
 
 Deploy your own apps and manage live streaming and open intercom infrastructure on
-[Open Source Cloud](https://www.liivo.ai/) directly from your Claude Code session.
+[Liivo Cloud](https://www.liivo.ai/) directly from your Claude Code session.
 
 The plugin connects Claude Code to OSC's operator MCP surface -- curated tools that cover service
 discovery, provisioning, and platform architecture guidance:
@@ -45,13 +45,13 @@ Search for streaming services on OSC
 ## Disclosure
 
 `ask-osc-architect` sends your prompt to a third-party AI model provider. See
-[https://www.liivo.ai/subprocessors.html](https://www.liivo.ai/subprocessors.html) for the full list of subprocessors and
+[www.liivo.ai/subprocessors.html](https://www.liivo.ai/subprocessors.html) for the full list of subprocessors and
 retention terms.
 
 ## Troubleshooting
 
 **OAuth prompt does not appear or complete.** Run `/mcp`, select `osc`, and choose to authenticate again. The
-sign-in opens in your browser at https://cloud.liivo.ai/. If the browser does not open, copy the URL that Claude Code
+sign-in opens in your browser at app.osaas.io. If the browser does not open, copy the URL that Claude Code
 prints and open it yourself.
 
 **Tools missing after install.** Run `/reload-plugins`, or restart Claude Code, and check that `osc` shows as

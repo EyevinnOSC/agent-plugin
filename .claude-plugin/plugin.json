@@ -4,9 +4,9 @@
   "description": "Open Source Cloud: deploy your repos and provision live streaming and open intercom infrastructure from Claude Code",
   "author": {
     "name": "Eyevinn Technology",
-    "url": "https://www.osaas.io"
+    "url": "https://www.liivo.ai/"
   },
-  "homepage": "https://www.osaas.io",
+  "homepage": "https://www.liivo.ai/connect.html",
   "repository": "https://github.com/EyevinnOSC/agent-plugin",
   "license": "MIT",
   "keywords": [
@@ -20,5 +20,5 @@
     "mcp"
   ],
   "icon": "./.claude-plugin/icon.png",
-  "privacyPolicyUrl": "https://www.osaas.io/privacy"
+  "privacyPolicyUrl": "https://www.liivo.ai/privacy.html"
 }
