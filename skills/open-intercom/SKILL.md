@@ -1,90 +1,125 @@
 ---
-description: Set up Open Intercom on OSC for real-time team communication. Use this skill when the user wants a self-hosted open intercom system with WebRTC audio/video.
+name: open-intercom
+description: Set up Open Intercom on Liivo Cloud, a browser-based intercom for live production crews. Use this skill when the user wants their own Open Intercom with WebRTC audio.
 ---
 
 # Open Intercom Setup
 
-This skill deploys the Open Intercom stack on Open Source Cloud. The stack requires three services created in a
-specific order and wired together. Skipping the wiring steps or creating them out of order produces crash-looping
-pods.
+This skill deploys Open Intercom on Liivo Cloud. It needs three services, created in this order and wired together:
+
+1. `eyevinn-docker-wrtc-sfu`: carries the real-time audio (WebRTC SFU, Symphony Media Bridge)
+2. `apache-couchdb`: stores productions and lines
+3. `eyevinn-intercom-manager`: the intercom itself, connected to the other two
+
+The intercom manager fails to start if the other two are not running when it is created.
 
 ## Before you begin
 
-**TLS certificate delay.** Each new OSC instance reports ready before its TLS certificate is issued. If an
-initial request to any instance URL returns a connection or certificate error, wait approximately 60 seconds and
-retry the same request unchanged. This applies to all three instances in this stack.
+**TLS certificate delay.** A new instance can report ready before its TLS certificate is issued. If the first HTTPS
+request returns a certificate or connection error, wait about 60 seconds and retry the same request unchanged.
 
-**Token cost and plan limits.** The Open Intercom stack requires three running instances. The combined daily cost
-depends on the token rates of each service; use `osc_search_tools` to check current rates before confirming with
-the user. As a guide:
+**Token cost and plans.** The three services together cost up to 50 tokens a day: 30 for the SFU, 10 for CouchDB and
+10 for the intercom manager. Call `estimate-service-cost` for the current figures.
 
-- FREE plan: 100-token one-time grant, no daily refill. Likely exhausted within hours for a three-instance stack.
-- PERSONAL plan: refills 40 tokens/day. May not cover the combined cost.
-- PROFESSIONAL plan: refills 300/day. Recommended for any multi-instance stack.
+- Basic: 100 tokens once, no daily refill. The stack runs for about 2 days.
+- Personal: refills 40 tokens a day, which does not cover a stack that runs around the clock.
+- Professional: refills 300 tokens a day. The least expensive plan for continuous use.
 
-If a tool call fails on plan or token grounds, tell the user which plan covers the combined cost and stop. Do not
-retry the call.
+If a create call returns `card_required`, that service was not created. Secrets you have already stored are kept. Give the user the console link from the result, tell them that
+adding a card costs nothing, and retry once they have added it. A plan change does not clear this error.
 
-## What you are setting up
+If a call fails on plan or token grounds, tell the user which plan covers the cost and stop. Do not retry the call.
 
-Three services, created in this exact order:
+## Calling the tools
 
-1. `eyevinn-docker-wrtc-sfu` -- the WebRTC SFU (selective forwarding unit)
-2. A database: `apache-couchdb` (recommended) or `birme-osc-mongodb`
-3. `eyevinn-intercom-manager` -- the intercom manager, wired to both of the above
+Use `osc_call_tool` for read-only tools (`estimate-service-cost`, `get-service-schema`, `list-service-instances`,
+`list-service-secrets`, `wait-for-service-ready`, `get-instance-status`, `describe-service-instance`,
+`get-logs-for-instance`) and `osc_write_tool` for the others
+(`create-service-secret`, `create-service-instance`).
+
+Three things apply to every create call:
+
+- Settings go inside `config`, not next to `serviceId`.
+- The first `create-service-instance` call returns a cost estimate and creates nothing. Show the cost to the user, and
+  when they agree make the same call again with `"costConfirmed": true`. `create-service-secret` works the same way
+  with `"confirmed": true`.
+- Instance names may contain lowercase letters and digits only, at most 20 characters.
+
+If a create call times out or gives no answer, it may still have worked. Check with `get-instance-status` before you
+create anything again.
+
+## Secrets
+
+You choose the SFU key and the database password yourself: random, at least 20 characters, letters and digits only.
+Do not ask the user for them, and never write them in the chat.
+
+A secret reference must be the **whole** value of a field: `"dbUrl": "{{secrets.intercomdburl}}"`. A reference inside a
+longer address is refused. Do not write a password directly in the field either: store the full address as a secret.
 
 ## Steps
 
-1. Call `osc_search_tools` with the query `"wrtc sfu"` to confirm `eyevinn-docker-wrtc-sfu` is available and
-   retrieve its required fields.
+1. Call `list-service-instances` for each of the three services, so that you do not reuse a name that is taken or a
+   database that another intercom already uses. Call `list-service-secrets` for `eyevinn-docker-wrtc-sfu` and
+   `eyevinn-intercom-manager` too: storing a secret under a name that exists overwrites it. If a name below is taken,
+   choose another.
+2. Store the SFU key twice with `create-service-secret`, with the same `secretName` (for example `intercom-sfu-key`)
+   and the same value: once for `eyevinn-docker-wrtc-sfu` and once for `eyevinn-intercom-manager`.
+3. Create the SFU:
 
-2. Call `osc_write_tool` with `create-service-instance` to create the SFU:
-   - `serviceId`: `"eyevinn-docker-wrtc-sfu"`
-   - `name`: a name of the user's choice
+   ```json
+   {
+     "serviceId": "eyevinn-docker-wrtc-sfu",
+     "config": { "name": "intercomsfu", "ApiKey": "{{secrets.intercom-sfu-key}}" }
+   }
+   ```
 
-3. Call `osc_call_tool` with `describe-service-instance` on the SFU instance and record:
-   - The instance URL
-   - The `apiKey` (or equivalent SFU API key field)
+4. Create the database, with the password you chose as `AdminPassword`:
 
-   Note the SFU URL. The intercom manager connects to the SFU on port 8080. Construct the `smbUrl` as
-   `http://<sfu-host>:8080` -- plain HTTP with the explicit port, **no credentials in this URL**. The API key
-   goes in a separate field.
+   ```json
+   {
+     "serviceId": "apache-couchdb",
+     "config": { "name": "intercomdb", "AdminPassword": "<password>" }
+   }
+   ```
 
-4. Call `osc_search_tools` with `"couchdb"` and then call `osc_write_tool` with `create-service-instance` to
-   create the database:
-   - `serviceId`: `"apache-couchdb"` (preferred) or `"birme-osc-mongodb"`
-   - `name`: a name of the user's choice
+5. Call `wait-for-service-ready` for both and continue only when both are ready.
+6. Call `describe-service-instance` for both and note:
+   - The SFU's HTTPS address, exactly as shown. Do not add a port. Port 8080 is not reachable from outside.
+   - The CouchDB HTTPS address. The password is stored as a secret and is not shown.
+7. Build the database address from the password you chose in step 4 and a database name, for example
+   `intercom-manager`: `https://admin:<password>@<couchdb-host>/intercom-manager`. The part after the last `/` is the
+   database name and must be there. Store the full address with `create-service-secret` on `eyevinn-intercom-manager`,
+   for example as `intercomdburl`.
+8. Create the intercom manager:
 
-5. Call `osc_call_tool` with `describe-service-instance` on the database instance and record the connection
-   string. **Critical:** if the connection string ends with a `/DBNAME` placeholder (as CouchDB connection
-   strings from `describe-service-instance` do), replace the literal text `DBNAME` with the actual database
-   name you will use, for example `intercom-manager`. The intercom manager fails DB init with no error message
-   if the database name is missing from the path.
+   ```json
+   {
+     "serviceId": "eyevinn-intercom-manager",
+     "config": {
+       "name": "myintercom",
+       "smbUrl": "https://<sfu-host>",
+       "smbApiKey": "{{secrets.intercom-sfu-key}}",
+       "dbUrl": "{{secrets.intercomdburl}}"
+     }
+   }
+   ```
 
-6. Call `osc_search_tools` with `"intercom manager"` to confirm `eyevinn-intercom-manager` is available and
-   retrieve its required fields.
+9. Call `wait-for-service-ready`, then `get-logs-for-instance`. `Using database intercom-manager` in the log means that
+   the database connection works.
+10. Give the user the intercom address. They open it in a browser, sign in to Liivo Cloud if asked, allow the
+    microphone and create a production with its lines. If the page only shows `ok`, the intercom is still starting:
+    reload after a few seconds.
+11. Crew members do not need a Liivo account. The user shares a line from the intercom, and each crew member opens the
+    link, allows the microphone and joins.
 
-7. Call `osc_write_tool` with `create-service-instance` to create the intercom manager:
-   - `serviceId`: `"eyevinn-intercom-manager"`
-   - `name`: a name of the user's choice
-   - `smbUrl`: the SFU URL with port 8080, for example `http://<sfu-host>:8080` -- plain URL only, no API key
-   - `smbApiKey`: the SFU API key recorded in step 3
-   - `dbUrl`: the full database connection string with the real database name in the path, for example
-     `http://admin:password@<db-host>:5984/intercom-manager`
+## If it fails
 
-8. Poll `describe-service-instance` on the intercom manager until it reports `running`.
-
-9. Return the intercom manager URL to the user.
-
-## Wiring rules (critical)
-
-- **Creation order is not optional.** The intercom manager fails to start if the SFU or database is not already
-  running when it is created.
-- **`smbUrl` must not contain credentials.** The SFU API key belongs exclusively in `smbApiKey`. Putting it in
-  the URL causes authentication failures.
-- **`dbUrl` must include the database name as a path suffix.** For example:
-  `http://admin:secret@couchdb-host:5984/intercom-manager`. The segment after the last `/` is the database
-  name. Omitting it leaves the intercom manager unable to initialise its schema.
-- **Replace `/DBNAME` in CouchDB connection strings.** The `describe-service-instance` response for
-  `apache-couchdb` returns a connection string ending in the literal text `/DBNAME` as a placeholder. Substitute
-  the real database name before passing the value to `dbUrl`.
+- **`CouchDB credential check failed (HTTP 401)`**: the password in the stored address is not the database password.
+  Store a corrected address in a new secret and create the intercom manager again. Restarting CouchDB does not help.
+- **`CouchDB credential check failed (HTTP 403)`**: repeated failed sign-ins may have locked the admin account. If you
+  created this CouchDB in this setup and it holds no data, ask the user before you delete and recreate it. Otherwise
+  offer a new CouchDB for the intercom.
+- **SFU unreachable**: check that `smbUrl` is the plain HTTPS address, without a port and without the key in it.
+- **Database errors at startup**: check that the stored address ends in a database name, and not in the placeholder
+  `/DBNAME`.
+- **A second intercom**: give it its own database name. Two intercom managers must not share one.

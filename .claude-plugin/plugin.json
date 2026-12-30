@@ -1,7 +1,8 @@
 {
-  "name": "osc",
-  "version": "1.1.0",
-  "description": "Open Source Cloud: deploy your repos and provision live streaming and open intercom infrastructure from Claude Code",
+  "name": "liivo-cloud",
+  "displayName": "Liivo Cloud",
+  "version": "1.2.0",
+  "description": "Host your own apps, databases and open source services on Liivo Cloud from Claude Code, with guided setup of live streaming and Open Intercom. Architecture questions sent to ask-osc-architect are answered by an AI model run by Mistral AI, with OpenAI as fallback.",
   "author": {
     "name": "Eyevinn Technology",
     "url": "https://www.liivo.ai/"
@@ -12,6 +13,7 @@
   "keywords": [
     "deploy",
     "hosting",
+    "database",
     "streaming",
     "hls",
     "rtmp",

@@ -2,19 +2,22 @@
   "name": "agent-plugin",
   "owner": {
     "name": "Eyevinn Technology",
-    "url": "https://www.osaas.io"
+    "url": "https://www.liivo.ai/"
   },
   "metadata": {
-    "description": "Open Source Cloud plugins for Claude Code"
+    "description": "Liivo Cloud plugin for Claude Code"
   },
   "plugins": [
     {
-      "name": "osc",
+      "name": "liivo-cloud",
+      "displayName": "Liivo Cloud",
       "source": "./",
-      "description": "Deploy your repos and provision live streaming and open intercom services via Open Source Cloud",
-      "version": "1.1.0",
+      "description": "Host your own apps, databases and open source services on Liivo Cloud from Claude Code, with guided setup of live streaming and Open Intercom. Architecture questions sent to ask-osc-architect are answered by an AI model run by Mistral AI, with OpenAI as fallback.",
       "category": "infrastructure",
-      "keywords": ["deploy", "hosting", "streaming", "hls", "rtmp", "webrtc", "intercom", "mcp"]
+      "keywords": ["deploy", "hosting", "database", "streaming", "hls", "rtmp", "webrtc", "intercom", "mcp"]
     }
-  ]
+  ],
+  "renames": {
+    "osc": "liivo-cloud"
+  }
 }
