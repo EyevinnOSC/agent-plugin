@@ -1,15 +1,15 @@
 ---
 name: deploy-my-repo
-description: Deploy the user's own git repository to Open Source Cloud (OSC) as a private My App and return its live URL. Use this skill when the user says "deploy this repo", "put my app live", "host this on OSC", or has code an agent wrote and wants it running. Not for adding an open-source project to the public OSC catalog.
+description: Deploy the user's own git repository to Liivo Cloud as a private My App and return its live URL. Use this skill when the user says "deploy this repo", "put my app live", "host this on Liivo", or has code an agent wrote and wants it running. Not for adding an open-source project to the public Liivo Cloud catalog.
 ---
 
 # Deploy My Repo
 
-This skill puts a repository live on Open Source Cloud as a My App: private to the user's account, at a stable URL that survives rebuilds and restarts.
+This skill puts a repository live on Liivo Cloud as a My App: private to the user's account, at a stable URL that survives rebuilds and restarts.
 
 ## Calling the tools
 
-Call each tool named below directly. If the server only exposes the dispatcher tools, use `osc_search_tools` to read a tool's fields, `osc_call_tool` for read-only tools (`get-my-plan`, `wait-for-app-ready`, `diagnose-my-app`, `get-my-app-logs`, `list-git-credentials`), and `osc_write_tool` for tools that create or change something (`create-my-app`, `restart-my-app`, `update-my-app-source-ref`, `update-my-app-github-token`). `osc_call_tool` refuses write tools.
+Call each tool named below directly. If the server only exposes the dispatcher tools, use `osc_search_tools` to read a tool's fields, `osc_call_tool` for read-only tools (`get-my-plan`, `wait-for-app-ready`, `diagnose-my-app`, `get-my-app-logs`, `list-git-credentials`, `get-myapp-deploy-guide`), and `osc_write_tool` for tools that create or change something (`create-my-app`, `restart-my-app`, `update-my-app-source-ref`, `update-my-app-github-token`, `start-git-credential-registration`). `osc_call_tool` refuses write tools.
 
 ## Ask two things first
 
@@ -20,7 +20,7 @@ Call each tool named below directly. If the server only exposes the dispatcher t
 
 ## Check the repo before deploying
 
-- The app must listen on the port in the `PORT` environment variable, which OSC sets to 8080. Use `process.env.PORT` or the runtime's equivalent. OSC also injects `APP_URL` and `AUTH_URL`. Do not set those three yourself.
+- The app must listen on the port in the `PORT` environment variable, which Liivo Cloud sets to 8080. Use `process.env.PORT` or the runtime's equivalent. Liivo Cloud also injects `APP_URL` and `AUTH_URL`. Do not set those three yourself.
 - `.osc.yaml` is not supported. For a monorepo, deploy a sub-directory with `subPath`. Call `get-myapp-deploy-guide` before recommending any repository restructuring.
 - Secrets go in a parameter store bound at creation (`configService`), never in the repository or the git URL.
 
@@ -46,7 +46,11 @@ Call each tool named below directly. If the server only exposes the dispatcher t
 
 ## Cost and plan
 
-A My App costs about 10 tokens a day, and the `create-my-app` response states the user's new daily burn. If a call fails on plan or token grounds, tell the user which plan covers it and stop. Do not retry the call.
+A My App costs about 10 tokens a day, and the `create-my-app` response states the user's new daily burn.
+
+If a call returns `card_required`, nothing was created. Give the user the console link from the result, tell them that adding a card costs nothing, and retry once they have added it. A plan change does not clear this error.
+
+If a call fails on plan or token grounds, tell the user which plan covers it and stop. Do not retry the call.
 
 ## Expected outcome
 
